@@ -40,6 +40,7 @@ Out-of-Sample ab 2026-05-01 ist gesperrt, bis die Parameter einer Hypothese fina
 | H30 | H20 mit Teilzielen, Stop auf Einstieg nach dem ersten Ziel und nachgezogenem Rest | abgelehnt | höchstens +0,016 R je Trade mehr, aus wenigen großen Trades, in 2024 bis 2026 nicht besser |
 | H31 | Lange 4h-Dochte werden in den folgenden 12 Stunden zur Hälfte gefüllt (ETH und BTC, mit und ohne Sweep) | abgelehnt | 0 von 8 Zellen besser als die Kontrolle, netto alle ≤ 0 |
 | H31b | Wie H31, aber mit breiterem Stop (2-facher und 3-facher Zielabstand, Gegenende der Kerze) | abgelehnt | 0 von 24 Zellen besser als die Kontrolle, netto alle < 0 |
+| H32 | Long nach langem unterem Docht (Abverkauf wird zurückgekauft), 1h und 4h, ETH und BTC | Kriterium verfehlt, 4h auffällig | 1h um null, 4h in allen 8 Zellen netto positiv (+0,03 bis +0,19 R), bester t-Wert 2,0 |
 
 ---
 
@@ -1342,3 +1343,52 @@ Grundsatz: Jede Regel beginnt bei einem Marktteilnehmer, der zu einem schlechten
 - Viele Trades enden bei breitem Stop am Zeitstopp nach 12 Stunden. Eine längere Haltedauer ändert die Rechnung nicht grundsätzlich, weil die Füllquote ohne Stop schon in H31 nur 42 bis 51 % beträgt
 
 **Entscheidung H31b:** abgelehnt. Ein breiterer Stop verkleinert nur den Verlust je Trade, ein Vorteil gegenüber der Kontrolle entsteht in keiner Variante. Getestet: 24 Zellen, zusammen mit H31 32.
+
+---
+
+## H32: Long nach langem unterem Docht
+
+**Idee (Gregor, 22.11.2026):** An solchen Dochten long gehen. Ein schneller Abverkauf, der innerhalb der Kerze zurückgekauft wird, hinterlässt einen langen unteren Docht. Wer dort verkaufen musste (Stops, Liquidationen), ist raus, Käufer haben den Preis verteidigt. Anders als in H31 wird hier nicht die Füllung des Dochts gehandelt (Short nach unten), sondern die Gegenrichtung: Long mit Stop unter dem Docht. Long nach oberen Dochten ist mit H31 und H31b bereits geprüft.
+
+**Regeln** (festgelegt 2026-11-22 vor dem Rechnen, scan/h32_docht_long.py, In-Sample bis OOS_START)
+
+- Kerzen 1h und 4h ab 00:00 UTC, ATR = Mittel der True Range der letzten 14 Kerzen vor der Ereigniskerze
+- Ereignis: unterer Docht = min(Open, Schluss) − Tief mindestens 1 ATR und länger als der Körper
+- Mit Sweep: Tief unter dem tiefsten Tief der 20 Kerzen davor, Schluss darüber
+- Einstieg Long zum Schluss der Ereigniskerze (Market, Taker)
+- Stop beim Tief der Ereigniskerze − 0,1 ATR (Stop-Market, Taker), R = Einstieg − Stop
+- Ziel bei 1 R oder 2 R (Limit, Maker), Zeitstopp nach 6 Kerzen (1h: 6 Stunden, 4h: 24 Stunden) zum Kurs
+- Ausgewertet auf 1m-Kerzen, erreichen Ziel und Stop dieselbe Minute, zählt der Stop. Je Zelle höchstens ein Trade gleichzeitig
+- Kontrolle: je Ereignis 10 zufällige Schlüsse ohne Ereignis aus demselben Kalenderjahr, Long mit gleichem Stop-Abstand in ATR und gleichen Regeln (fester Zufallsstartwert)
+- Zellen: ETH und BTC × 1h und 4h × alle und nur Sweep × Ziel 1 R und 2 R, also 16 Zellen
+
+**Kriterium:** Eine Zelle gilt als Treffer, wenn ihr mittleres R brutto über dem der Kontrolle liegt mit t ≥ 3 (wegen 16 Zellen) und netto nach Gebühren über null bleibt, auf dem anderen Markt mit denselben Einstellungen dasselbe Vorzeichen. Nur dann einmal OOS ab 2026-05.
+
+**Ergebnis** (2026-11-22, runs/20261122-1233_h32_docht_long, In-Sample 2023-01 bis 2026-04)
+
+| Markt | Rahmen | Ziel | Auswahl | Trades | Gewinner | R netto | R Kontrolle | t-Wert |
+|---|---|---|---|---|---|---|---|---|
+| ETH | 1h | 1 R | alle | 678 | 53 % | −0,06 | −0,01 | 0,0 |
+| ETH | 1h | 1 R | nur Sweep | 297 | 54 % | −0,09 | +0,03 | −1,3 |
+| ETH | 1h | 2 R | alle | 677 | 50 % | −0,05 | −0,00 | 0,3 |
+| ETH | 1h | 2 R | nur Sweep | 297 | 53 % | −0,04 | +0,02 | 0,0 |
+| BTC | 1h | 1 R | alle | 717 | 50 % | −0,11 | +0,01 | −1,6 |
+| BTC | 1h | 1 R | nur Sweep | 332 | 50 % | −0,14 | +0,01 | −1,7 |
+| BTC | 1h | 2 R | alle | 706 | 46 % | −0,11 | +0,03 | −1,5 |
+| BTC | 1h | 2 R | nur Sweep | 331 | 48 % | −0,13 | +0,01 | −1,2 |
+| ETH | 4h | 1 R | alle | 170 | 59 % | +0,14 | +0,03 | 1,9 |
+| ETH | 4h | 1 R | nur Sweep | 62 | 66 % | +0,19 | +0,02 | 1,7 |
+| ETH | 4h | 2 R | alle | 170 | 53 % | +0,14 | −0,01 | 2,0 |
+| ETH | 4h | 2 R | nur Sweep | 62 | 61 % | +0,11 | +0,03 | 0,9 |
+| BTC | 4h | 1 R | alle | 179 | 56 % | +0,04 | +0,04 | 0,5 |
+| BTC | 4h | 1 R | nur Sweep | 66 | 64 % | +0,15 | −0,03 | 1,9 |
+| BTC | 4h | 2 R | alle | 175 | 51 % | +0,03 | +0,05 | 0,1 |
+| BTC | 4h | 2 R | nur Sweep | 66 | 59 % | +0,09 | +0,03 | 0,8 |
+
+- Keine Zelle erreicht t ≥ 3 gegen die Kontrolle, das Kriterium ist verfehlt
+- 1h liegt auf beiden Märkten um null oder darunter
+- 4h ist in allen 8 Zellen netto positiv, auf beiden Märkten. Die Kontrollen liegen bei −0,03 bis +0,05 R
+- Zur Einordnung, nicht vorab festgelegt: 4h, Ziel 1 R, alle Ereignisse nach Jahren. ETH +0,10 / +0,15 / +0,16 / +0,18 R (2023 bis 2026), t gegen null 2,1, ohne die drei besten +0,12 R. BTC −0,03 / +0,02 / +0,14 / +0,16 R, t 0,7. Beide zusammen 349 Trades, +0,09 R, t 1,9
+- Der Stop liegt im Median 1,5 ATR unter dem Einstieg. Aufteilung der Ausgänge bei ETH: 42 % Ziel, 28 % Stop, 30 % Zeitstopp nach 24 Stunden
+
+**Einordnung:** Bisher das beste Ergebnis einer Docht-Regel und das erste, das auf ETH und BTC in dieselbe Richtung zeigt. Mit 16 Zellen und t-Werten um 2 kann das aber noch Zufall sein. Offen: Ob eine vorab festgelegte 4h-Variante einmal im OOS-Zeitraum geprüft wird, entscheidet Gregor.
